@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Book Recommender - American Fiction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', sans-serif;
+            background: linear-gradient(45deg, #FFE5E5 0%, #E5F3FF 25%, #FFE5E5 50%, #FFEBE5 75%, #E5F3FF 100%);
+            background-size: 400% 400%;
+            animation: kawaiiBg 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        @keyframes kawaiiBg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        body::before {
+            content: '🌟 ⭐ 💫 🎀 🗽 🌟 ⭐ 💫 🎀 🦅';
+            position: fixed;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 25px;
+            opacity: 0.3;
+            animation: sparkle 3s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { opacity: 0.3; transform: translateY(0) scale(1); }
+            50% { opacity: 0.5; transform: translateY(-10px) scale(1.1); }
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: linear-gradient(to bottom, #FFFFFF 0%, #FFF5F5 100%);
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(255, 182, 193, 0.4), 0 0 0 3px #FFB6C1;
+            overflow: hidden;
+            animation: slideIn 0.5s ease;
+            border: 2px dashed #FFD1DC;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #FFB6C1 0%, #87CEEB 50%, #FFB6C1 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            border-bottom: 5px solid #FF69B4;
+            overflow: hidden;
+        }
+
+        .header::after {
+            content: '🎀 📚 🌸 🗽 🎀 📖 🌸 🦅 🎀';
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            letter-spacing: 15px;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-5px); }
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 0px #FF69B4, 6px 6px 10px rgba(0, 0, 0, 0.2);
+            letter-spacing: 2px;
+            font-weight: bold;
+            color: #FFFFFF;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            background: rgba(255, 255, 255, 0.3);
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-weight: bold;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .main-content {
+            padding: 40px;
+            background-image:
+                repeating-linear-gradient(
+                    45deg,
+                    transparent,
+                    transparent 35px,
+                    rgba(255, 182, 193, 0.05) 35px,
+                    rgba(255, 182, 193, 0.05) 70px
+                );
+        }
+
+        .instructions {
+            background: linear-gradient(135deg, #FFF0F5 0%, #F0F8FF 100%);
+            border-left: 4px solid #FF69B4;
+            border-right: 4px solid #87CEEB;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 15px;
+            border: 2px dashed #FFD1DC;
+            position: relative;
+        }
+
+        .instructions::before {
+            content: '✨';
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 25px;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.6; }
+            50% { transform: scale(1.3) rotate(180deg); opacity: 1; }
+        }
+
+        .instructions h2 {
+            color: #FF1493;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+            text-shadow: 1px 1px 0px #FFE0EC;
+        }
+
+        .instructions p {
+            color: #4169E1;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .books-section {
+            margin-bottom: 30px;
+        }
+
+        .book-prompt {
+            background: linear-gradient(to right, #FFFFFF 0%, #FFF0F5 100%);
+            border: 3px solid #FFD1DC;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            animation: fadeIn 0.5s ease forwards;
+            opacity: 0;
+            animation-delay: calc(var(--index) * 0.1s);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .book-prompt.skipped {
+            opacity: 0.6;
+            background: linear-gradient(to right, #F5F5F5 0%, #E8E8E8 100%);
+            border-color: #D0D0D0;
+        }
+
+        .book-prompt.skipped::after {
+            content: 'SKIPPED 🎀';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            font-size: 2em;
+            color: #FFB6C1;
+            font-weight: bold;
+            text-shadow: 2px 2px 0px white;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .book-prompt::before {
+            content: '⭐';
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 25px;
+            opacity: 0.5;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+
+        .book-prompt:hover:not(.skipped) {
+            border-color: #FF69B4;
+            box-shadow: 0 8px 25px rgba(255, 105, 180, 0.3);
+            transform: translateY(-3px) scale(1.02);
+            background: linear-gradient(to right, #FFFFFF 0%, #FFE0EC 100%);
+        }
+
+        .book-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #FF1493;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 0px #FFE0EC;
+        }
+
+        .book-author {
+            color: #4169E1;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .book-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .meta-tag {
+            background: linear-gradient(45deg, #FFE5F1 0%, #E6F2FF 100%);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            color: #FF69B4;
+            border: 2px solid #FFD1DC;
+            font-weight: bold;
+        }
+
+        .thought-input {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            border: 2px solid #FFD1DC;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.95em;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: linear-gradient(to bottom, #FFFFFF 0%, #FFF5FA 100%);
+            color: #4169E1;
+            font-weight: 500;
+        }
+
+        .thought-input:focus {
+            outline: none;
+            border-color: #FF69B4;
+            box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.2);
+            background: #FFFFFF;
+        }
+
+        .thought-input::placeholder {
+            color: #FFB6C1;
+            font-style: italic;
+        }
+
+        .thought-input:disabled {
+            background: #F0F0F0;
+            color: #999;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .skip-button {
+            margin-top: 10px;
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #87CEEB 0%, #B0E0E6 100%);
+            color: white;
+            border: 2px solid #87CEEB;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .skip-button::before {
+            content: '✨';
+            position: absolute;
+            left: 8px;
+            animation: buttonSparkle 2s ease-in-out infinite;
+        }
+
+        @keyframes buttonSparkle {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+            50% { transform: translateY(-3px) rotate(180deg); opacity: 1; }
+        }
+
+        .skip-button:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 5px 15px rgba(135, 206, 235, 0.3);
+            background: linear-gradient(135deg, #6BB6E0 0%, #87CEEB 100%);
+        }
+
+        .skip-button.unskip {
+            background: linear-gradient(135deg, #FFB6C1 0%, #FF69B4 100%);
+            border-color: #FF69B4;
+        }
+
+        .skip-button.unskip:hover {
+            background: linear-gradient(135deg, #FF91A4 0%, #FF1493 100%);
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.3);
+        }
+
+        .button-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        button {
+            padding: 14px 30px;
+            font-size: 1.05em;
+            border: 3px solid #FF69B4;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: inherit;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '🌟';
+            position: absolute;
+            left: 10px;
+            animation: buttonSparkle 2s ease-in-out infinite;
+        }
+
+        button::after {
+            content: '🌟';
+            position: absolute;
+            right: 10px;
+            animation: buttonSparkle 2s ease-in-out infinite reverse;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #FF69B4 0%, #FFB6C1 50%, #87CEEB 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.3);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(255, 105, 180, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #87CEEB 0%, #B0E0E6 50%, #FFB6C1 100%);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(135, 206, 235, 0.4);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 6px solid #FFE0EC;
+            border-top: 6px solid #FF69B4;
+            border-right: 6px solid #87CEEB;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.3);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #FF1493;
+            font-weight: bold;
+            font-size: 1.1em;
+            text-shadow: 1px 1px 0px #FFE0EC;
+        }
+
+        .recommendation-section {
+            display: none;
+            margin-top: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #E6FFE6 0%, #FFE6F7 50%, #E6F3FF 100%);
+            border-radius: 20px;
+            border: 3px solid #98FB98;
+            box-shadow: 0 10px 30px rgba(152, 251, 152, 0.3);
+            animation: slideUp 0.5s ease;
+            position: relative;
+        }
+
+        .recommendation-section::before {
+            content: '🎉 🎊 🎉';
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 25px;
+            animation: celebrate 1s ease-in-out infinite;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: translateX(-50%) scale(1) rotate(0deg); }
+            50% { transform: translateX(-50%) scale(1.2) rotate(10deg); }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .recommendation-section.active {
+            display: block;
+        }
+
+        .recommendation-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-top: 20px;
+        }
+
+        .recommendation-header h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            color: #FF1493;
+            text-shadow: 2px 2px 0px #FFE0EC;
+        }
+
+        .analysis-summary {
+            background: linear-gradient(to right, rgba(255, 255, 255, 0.5), rgba(255, 240, 245, 0.5));
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            font-style: italic;
+            color: #4169E1;
+            font-weight: bold;
+            border: 2px dashed #FFB6C1;
+        }
+
+        .recommended-book {
+            background: linear-gradient(to right, #FFFFFF 0%, #FFF0F5 100%);
+            color: #333;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(255, 182, 193, 0.3);
+            border: 3px solid #FFB6C1;
+            position: relative;
+        }
+
+        .recommended-book::after {
+            content: '⭐';
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 30px;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+
+        .recommended-book-title {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #FF1493;
+            margin-bottom: 8px;
+            text-shadow: 1px 1px 0px #FFE0EC;
+        }
+
+        .recommended-book-author {
+            font-size: 1.2em;
+            color: #4169E1;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .recommended-book-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .recommended-meta-tag {
+            background: linear-gradient(45deg, #FFE5F1 0%, #E6F2FF 100%);
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            color: #FF69B4;
+            border: 2px solid #FFD1DC;
+            font-weight: bold;
+        }
+
+        .recommendation-reason {
+            background: linear-gradient(to right, #FFF0F5 0%, #F0F8FF 100%);
+            border-left: 4px solid #FF69B4;
+            border-right: 4px solid #87CEEB;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            line-height: 1.6;
+        }
+
+        .recommendation-reason h3 {
+            color: #FF1493;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            text-shadow: 1px 1px 0px #FFE0EC;
+        }
+
+        .recommendation-reason p {
+            color: #4169E1;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .button-container {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎀 AI Book Recommender ⭐</h1>
+            <p>✨ Discover your next favorite American fiction through kawaii AI magic ✨</p>
+        </div>
+
+        <div class="main-content">
+            <div class="instructions">
+                <h2>How it works:</h2>
+                <p>Share your thoughts on these 5 randomly selected American novels. Write a couple of sentences about each - whether you've read it, what you think about it, or even if you haven't heard of it. Our AI will analyze your responses and recommend the perfect book for you!</p>
+            </div>
+
+            <div class="books-section" id="booksSection">
+                <!-- Books will be inserted here -->
+            </div>
+
+            <div class="button-container">
+                <button class="analyze-btn" onclick="analyzeAndRecommend()">Get My Recommendation</button>
+                <button class="refresh-btn" onclick="loadNewBooks()">Get Different Books</button>
+            </div>
+
+            <div class="loading" id="loadingSection">
+                <div class="spinner"></div>
+                <p>Analyzing your literary preferences...</p>
+            </div>
+
+            <div class="recommendation-section" id="recommendationSection">
+                <div class="recommendation-header">
+                    <h2>🎯 Your Personalized Recommendation</h2>
+                </div>
+                <div class="analysis-summary" id="analysisSummary">
+                    <!-- Analysis summary will be inserted here -->
+                </div>
+                <div class="recommended-book" id="recommendedBook">
+                    <!-- Recommendation will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Expanded book database
+        const booksDatabase = [
+            {"title": "The Great Gatsby", "author": "F. Scott Fitzgerald", "year": 1925, "genre": "Modernism"},
+            {"title": "To Kill a Mockingbird", "author": "Harper Lee", "year": 1960, "genre": "Southern Gothic"},
+            {"title": "1984", "author": "George Orwell", "year": 1949, "genre": "Dystopian"},
+            {"title": "The Catcher in the Rye", "author": "J.D. Salinger", "year": 1951, "genre": "Coming-of-Age"},
+            {"title": "Moby-Dick", "author": "Herman Melville", "year": 1851, "genre": "Adventure"},
+            {"title": "The Grapes of Wrath", "author": "John Steinbeck", "year": 1939, "genre": "Social Realism"},
+            {"title": "Beloved", "author": "Toni Morrison", "year": 1987, "genre": "Historical Fiction"},
+            {"title": "The Sound and the Fury", "author": "William Faulkner", "year": 1929, "genre": "Southern Gothic"},
+            {"title": "Invisible Man", "author": "Ralph Ellison", "year": 1952, "genre": "African American Literature"},
+            {"title": "The Sun Also Rises", "author": "Ernest Hemingway", "year": 1926, "genre": "Lost Generation"},
+            {"title": "East of Eden", "author": "John Steinbeck", "year": 1952, "genre": "Family Saga"},
+            {"title": "On the Road", "author": "Jack Kerouac", "year": 1957, "genre": "Beat Generation"},
+            {"title": "The Adventures of Huckleberry Finn", "author": "Mark Twain", "year": 1884, "genre": "Satire"},
+            {"title": "One Flew Over the Cuckoo's Nest", "author": "Ken Kesey", "year": 1962, "genre": "Psychological Fiction"},
+            {"title": "Slaughterhouse-Five", "author": "Kurt Vonnegut", "year": 1969, "genre": "Anti-war Fiction"},
+            {"title": "The Color Purple", "author": "Alice Walker", "year": 1982, "genre": "Epistolary Novel"},
+            {"title": "Native Son", "author": "Richard Wright", "year": 1940, "genre": "Protest Novel"},
+            {"title": "Their Eyes Were Watching God", "author": "Zora Neale Hurston", "year": 1937, "genre": "Harlem Renaissance"},
+            {"title": "Gone with the Wind", "author": "Margaret Mitchell", "year": 1936, "genre": "Historical Romance"},
+            {"title": "The Scarlet Letter", "author": "Nathaniel Hawthorne", "year": 1850, "genre": "Historical Fiction"},
+            {"title": "Of Mice and Men", "author": "John Steinbeck", "year": 1937, "genre": "Social Realism"},
+            {"title": "A Farewell to Arms", "author": "Ernest Hemingway", "year": 1929, "genre": "War Fiction"},
+            {"title": "The Old Man and the Sea", "author": "Ernest Hemingway", "year": 1952, "genre": "Allegory"},
+            {"title": "Catch-22", "author": "Joseph Heller", "year": 1961, "genre": "Satire"},
+            {"title": "The Bell Jar", "author": "Sylvia Plath", "year": 1963, "genre": "Semi-autobiographical"},
+            {"title": "Little Women", "author": "Louisa May Alcott", "year": 1868, "genre": "Coming-of-Age"},
+            {"title": "The Awakening", "author": "Kate Chopin", "year": 1899, "genre": "Feminist Literature"},
+            {"title": "White Noise", "author": "Don DeLillo", "year": 1985, "genre": "Postmodernism"},
+            {"title": "Blood Meridian", "author": "Cormac McCarthy", "year": 1985, "genre": "Western"},
+            {"title": "The Brief Wondrous Life of Oscar Wao", "author": "Junot Díaz", "year": 2007, "genre": "Contemporary"},
+            {"title": "Infinite Jest", "author": "David Foster Wallace", "year": 1996, "genre": "Postmodernism"},
+            {"title": "The Amazing Adventures of Kavalier & Clay", "author": "Michael Chabon", "year": 2000, "genre": "Historical Fiction"},
+            {"title": "All the Light We Cannot See", "author": "Anthony Doerr", "year": 2014, "genre": "Historical Fiction"},
+            {"title": "The Underground Railroad", "author": "Colson Whitehead", "year": 2016, "genre": "Historical Fiction"},
+            {"title": "A Tree Grows in Brooklyn", "author": "Betty Smith", "year": 1943, "genre": "Coming-of-Age"},
+            {"title": "The Things They Carried", "author": "Tim O'Brien", "year": 1990, "genre": "War Fiction"},
+            {"title": "Fahrenheit 451", "author": "Ray Bradbury", "year": 1953, "genre": "Dystopian"},
+            {"title": "Go Tell It on the Mountain", "author": "James Baldwin", "year": 1953, "genre": "Semi-autobiographical"},
+            {"title": "The Handmaid's Tale", "author": "Margaret Atwood", "year": 1985, "genre": "Dystopian"},
+            {"title": "American Psycho", "author": "Bret Easton Ellis", "year": 1991, "genre": "Transgressive Fiction"}
+        ];
+
+        let selectedBooks = [];
+        let usedBookTitles = new Set();
+
+        function getRandomBooks(count = 5) {
+            const available = booksDatabase.filter(book => !usedBookTitles.has(book.title));
+            const shuffled = [...available].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        function displayBooks() {
+            selectedBooks = getRandomBooks();
+            const container = document.getElementById('booksSection');
+            container.innerHTML = '';
+
+            selectedBooks.forEach((book, index) => {
+                // Add to used books
+                usedBookTitles.add(book.title);
+
+                const bookElement = document.createElement('div');
+                bookElement.className = 'book-prompt';
+                bookElement.style.setProperty('--index', index);
+
+                bookElement.innerHTML = `
+                    <div class="book-title">${book.title}</div>
+                    <div class="book-author">by ${book.author}</div>
+                    <div class="book-meta">
+                        <span class="meta-tag">📅 ${book.year}</span>
+                        <span class="meta-tag">📚 ${book.genre}</span>
+                    </div>
+                    <textarea
+                        class="thought-input"
+                        id="thought-${index}"
+                        placeholder="Share your thoughts... Have you read it? What did you think? Or maybe you've heard about it? Even 'Never heard of this one' is helpful!"
+                    ></textarea>
+                `;
+
+                container.appendChild(bookElement);
+            });
+        }
+
+        function analyzeResponses() {
+            const responses = [];
+            selectedBooks.forEach((book, index) => {
+                const thought = document.getElementById(`thought-${index}`).value.trim();
+                responses.push({
+                    book: book,
+                    thought: thought || "No response provided"
+                });
+            });
+
+            // Analyze sentiment and preferences
+            const analysis = {
+                likedGenres: new Set(),
+                dislikedGenres: new Set(),
+                preferredEra: null,
+                readingLevel: 'moderate',
+                themes: new Set(),
+                sentiment: {}
+            };
+
+            // Simple keyword analysis
+            responses.forEach(response => {
+                const thought = response.thought.toLowerCase();
+                const book = response.book;
+
+                // Positive indicators
+                if (thought.match(/love|great|amazing|favorite|excellent|brilliant|masterpiece|enjoyed|fantastic/)) {
+                    analysis.likedGenres.add(book.genre);
+                    analysis.sentiment[book.title] = 'positive';
+                }
+
+                // Negative indicators
+                if (thought.match(/hate|boring|didn't like|overrated|tedious|difficult|couldn't finish|dislike/)) {
+                    analysis.dislikedGenres.add(book.genre);
+                    analysis.sentiment[book.title] = 'negative';
+                }
+
+                // Theme detection
+                if (thought.match(/character|people|relationship/)) analysis.themes.add('character-driven');
+                if (thought.match(/plot|story|exciting|action/)) analysis.themes.add('plot-driven');
+                if (thought.match(/think|philosophy|idea|concept/)) analysis.themes.add('philosophical');
+                if (thought.match(/history|past|era|period/)) analysis.themes.add('historical');
+                if (thought.match(/emotion|feel|cry|laugh/)) analysis.themes.add('emotional');
+                if (thought.match(/society|political|social/)) analysis.themes.add('social-commentary');
+
+                // Era preference
+                if (thought.match(/modern|contemporary|recent/)) {
+                    analysis.preferredEra = 'modern';
+                } else if (thought.match(/classic|old|traditional/)) {
+                    analysis.preferredEra = 'classic';
+                }
+
+                // Reading level
+                if (thought.match(/easy|simple|quick|light/)) {
+                    analysis.readingLevel = 'accessible';
+                } else if (thought.match(/complex|challenging|dense|difficult/)) {
+                    analysis.readingLevel = 'challenging';
+                }
+            });
+
+            return analysis;
+        }
+
+        function getRecommendation(analysis) {
+            // Filter out books that have been shown or used
+            const availableBooks = booksDatabase.filter(book => !usedBookTitles.has(book.title));
+
+            let scoredBooks = availableBooks.map(book => {
+                let score = 0;
+                let reasons = [];
+
+                // Genre matching
+                if (analysis.likedGenres.has(book.genre)) {
+                    score += 3;
+                    reasons.push(`you enjoyed other ${book.genre} novels`);
+                }
+                if (analysis.dislikedGenres.has(book.genre)) {
+                    score -= 2;
+                }
+
+                // Era matching
+                if (analysis.preferredEra === 'modern' && book.year > 1980) {
+                    score += 2;
+                    reasons.push("it's a contemporary work");
+                } else if (analysis.preferredEra === 'classic' && book.year < 1960) {
+                    score += 2;
+                    reasons.push("it's a classic from American literature");
+                }
+
+                // Theme matching
+                if (analysis.themes.has('character-driven') &&
+                    ['Literary Fiction', 'Coming-of-Age', 'Family Saga'].includes(book.genre)) {
+                    score += 1;
+                    reasons.push("it features rich character development");
+                }
+                if (analysis.themes.has('social-commentary') &&
+                    ['Social Realism', 'Dystopian', 'Protest Novel'].includes(book.genre)) {
+                    score += 1;
+                    reasons.push("it offers compelling social commentary");
+                }
+                if (analysis.themes.has('philosophical') &&
+                    ['Postmodernism', 'Existential', 'Modernism'].includes(book.genre)) {
+                    score += 1;
+                    reasons.push("it explores philosophical themes");
+                }
+
+                // Add some randomness to avoid being too predictable
+                score += Math.random() * 0.5;
+
+                return {
+                    book: book,
+                    score: score,
+                    reasons: reasons
+                };
+            });
+
+            // Sort by score and get the best match
+            scoredBooks.sort((a, b) => b.score - a.score);
+            return scoredBooks[0];
+        }
+
+        function analyzeAndRecommend() {
+            // Check if at least 3 responses are filled
+            let filledCount = 0;
+            for (let i = 0; i < selectedBooks.length; i++) {
+                if (document.getElementById(`thought-${i}`).value.trim()) {
+                    filledCount++;
+                }
+            }
+
+            if (filledCount < 3) {
+                alert('Please share your thoughts on at least 3 books to get a personalized recommendation!');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingSection').classList.add('active');
+            document.getElementById('recommendationSection').classList.remove('active');
+
+            // Simulate AI processing time
+            setTimeout(() => {
+                const analysis = analyzeResponses();
+                const recommendation = getRecommendation(analysis);
+
+                // Create analysis summary
+                let summaryText = "Based on your responses, I can see that ";
+                const insights = [];
+
+                if (analysis.likedGenres.size > 0) {
+                    insights.push(`you enjoy ${Array.from(analysis.likedGenres).join(', ')} fiction`);
+                }
+                if (analysis.themes.size > 0) {
+                    insights.push(`you appreciate ${Array.from(analysis.themes).join(', ')} narratives`);
+                }
+                if (analysis.preferredEra) {
+                    insights.push(`you have a preference for ${analysis.preferredEra} literature`);
+                }
+
+                summaryText += insights.join(', ') || "you have diverse literary tastes";
+                summaryText += ".";
+
+                // Display results
+                document.getElementById('analysisSummary').innerHTML = summaryText;
+
+                document.getElementById('recommendedBook').innerHTML = `
+                    <div class="recommended-book-title">${recommendation.book.title}</div>
+                    <div class="recommended-book-author">by ${recommendation.book.author}</div>
+                    <div class="recommended-book-meta">
+                        <span class="recommended-meta-tag">📅 ${recommendation.book.year}</span>
+                        <span class="recommended-meta-tag">📚 ${recommendation.book.genre}</span>
+                    </div>
+                    <div class="recommendation-reason">
+                        <h3>Why this book?</h3>
+                        <p>I'm recommending this book because ${recommendation.reasons.join(', ')},
+                        making it an excellent match for your literary preferences. This ${recommendation.book.genre}
+                        novel from ${recommendation.book.year} offers a unique perspective that aligns with
+                        the aspects you value in literature.</p>
+                    </div>
+                `;
+
+                // Hide loading, show recommendation
+                document.getElementById('loadingSection').classList.remove('active');
+                document.getElementById('recommendationSection').classList.add('active');
+                document.getElementById('recommendationSection').scrollIntoView({ behavior: 'smooth' });
+
+                // Add the recommended book to used books
+                usedBookTitles.add(recommendation.book.title);
+            }, 2000);
+        }
+
+        function loadNewBooks() {
+            document.getElementById('recommendationSection').classList.remove('active');
+            displayBooks();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', displayBooks);
+    </script>
+</body>
+</html>
